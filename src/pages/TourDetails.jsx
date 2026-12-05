@@ -2,13 +2,13 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { useLanguage } from '../context/LanguageContext';
-import { useCurrency } from '../context/CurrencyContext'; // <-- ADDED
+import { useCurrency } from '../context/CurrencyContext';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=80';
 
 export default function TourDetails() {
   const { t } = useLanguage();
-  const { formatPrice } = useCurrency(); // <-- ADDED
+  const { formatPrice } = useCurrency();
   
   const tr = (key, fallback) => {
     const value = t(key);
@@ -91,9 +91,28 @@ export default function TourDetails() {
     setSubmittingReview(false);
   };
 
-  const itineraryArray = Array.isArray(tour.itinerary) 
-    ? tour.itinerary 
-    : (typeof tour.itinerary === 'string' ? tour.itinerary.split('\n').filter(line => line.trim() !== '') : []);
+  // --- ROBUST ITINERARY PARSER ---
+  // Handles: Arrays, JSON strings like '["Hour 1...", "Hour 2..."]', and newline-separated text
+  const getItineraryArray = (data) => {
+    if (!data) return [];
+    if (Array.isArray(data)) return data;
+    if (typeof data === 'string') {
+      // If it looks like a JSON array, parse it
+      if (data.trim().startsWith('[')) {
+        try {
+          const parsed = JSON.parse(data);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (e) {
+          // Ignore parsing errors
+        }
+      }
+      // Otherwise split by newlines
+      return data.split('\n').filter(line => line.trim() !== '');
+    }
+    return [];
+  };
+
+  const itineraryArray = getItineraryArray(tour.itinerary);
 
   const includedArray = Array.isArray(tour.included) 
     ? tour.included 
@@ -145,17 +164,23 @@ export default function TourDetails() {
               <p className="text-gray-700 leading-relaxed whitespace-pre-line">{tour.description}</p>
             </div>
 
+            {/* --- ORGANIZED ITINERARY SECTION --- */}
             {itineraryArray.length > 0 && (
               <div className="bg-white p-6 rounded-2xl shadow-sm">
-                <h2 className="text-2xl font-bold text-safari-green mb-4">{tr('itinerary', 'Itinerary')}</h2>
-                <div className="space-y-4">
-                  {itineraryArray.map((day, index) => (
-                    <div key={index} className="flex gap-4">
-                      <div className="flex-shrink-0 w-12 h-12 bg-safari-gold text-white rounded-full flex items-center justify-center font-bold">
-                        D{index + 1}
+                <h2 className="text-2xl font-bold text-safari-green mb-6">{tr('itinerary', 'Itinerary')}</h2>
+                
+                {/* Vertical Timeline Design */}
+                <div className="space-y-6 relative border-l-2 border-safari-gold/30 ml-4 pl-8">
+                  {itineraryArray.map((item, index) => (
+                    <div key={index} className="relative">
+                      {/* Timeline Dot */}
+                      <div className="absolute -left-[41px] top-1 w-6 h-6 bg-safari-gold rounded-full border-4 border-white shadow-sm flex items-center justify-center">
+                        <span className="text-[10px] font-bold text-white">{index + 1}</span>
                       </div>
-                      <div>
-                        <p className="text-gray-800 font-medium">{day}</p>
+                      
+                      {/* Content Box */}
+                      <div className="bg-safari-sand/30 p-4 rounded-xl border border-gray-100 hover:shadow-md transition">
+                        <p className="text-gray-800 font-medium leading-relaxed">{item}</p>
                       </div>
                     </div>
                   ))}
@@ -277,7 +302,6 @@ export default function TourDetails() {
           <div className="lg:col-span-1">
             <div className="bg-white p-6 rounded-2xl shadow-lg sticky top-24">
               <div className="flex items-baseline gap-2 mb-6">
-                {/* FORMATTED PRICE HERE */}
                 <span className="text-3xl font-bold text-safari-green">{formatPrice(tour.price)}</span>
                 <span className="text-gray-500 text-sm">{tr('perPerson', 'per person')}</span>
               </div>
