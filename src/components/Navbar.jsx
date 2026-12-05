@@ -9,10 +9,9 @@ export default function Navbar() {
   const [user, setUser] = useState(null);
   const [isStaff, setIsStaff] = useState(false);
   const [showLangMenu, setShowLangMenu] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const navigate = useNavigate();
-  
   const { lang, t, changeLanguage } = useLanguage();
-  // FIX 1: Added 'rates' to the destructured variables
   const { currency, changeCurrency, rates } = useCurrency();
 
   useEffect(() => {
@@ -50,6 +49,7 @@ export default function Navbar() {
     setIsStaff(false);
     navigate('/');
     setIsMenuOpen(false);
+    setShowUserMenu(false);
   };
 
   // FIX 2: Added flag emojis back to the languages array
@@ -82,7 +82,7 @@ export default function Navbar() {
             <Link to="/halal" className="text-gray-700 hover:text-safari-green font-medium transition whitespace-nowrap">{t('halalTourism')}</Link>
             <Link to="/destinations" className="text-gray-700 hover:text-safari-green font-medium transition whitespace-nowrap">{t('destinations')}</Link>
             <Link to="/contact" className="text-gray-700 hover:text-safari-green font-medium transition whitespace-nowrap">{t('contact')}</Link>
-            <Link to="/transfers" className="text-gray-700 hover:text-safari-green font-medium transition whitespace-nowrap">Transfers</Link>
+            <Link to="/transfers" className="text-gray-700 hover:text-safari-green font-medium transition whitespace-nowrap">{t('Transfers')}</Link>
             
             {/* Language Switcher */}
             <div className="relative flex-shrink-0">
