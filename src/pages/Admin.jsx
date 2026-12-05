@@ -39,7 +39,6 @@ export default function Admin() {
   const [loadingTransfers, setLoadingTransfers] = useState(true);
   const [newTransfer, setNewTransfer] = useState({ route_name: '', price_usd: '', vehicle_type: 'Standard Sedan' });
   
-  // NEW: Edit Route State
   const [editingRoute, setEditingRoute] = useState(null);
   const [routeForm, setRouteForm] = useState({});
 
@@ -366,7 +365,6 @@ export default function Admin() {
     }
   };
 
-  // NEW: Open Edit Route Modal
   const openEditRoute = (route) => {
     setEditingRoute(route);
     setRouteForm({
@@ -380,13 +378,11 @@ export default function Admin() {
     });
   };
 
-  // NEW: Handle Route Form Change
   const handleRouteFormChange = (e) => {
     const { name, value } = e.target;
     setRouteForm(prev => ({ ...prev, [name]: value }));
   };
 
-  // NEW: Save Route Edits
   const saveRouteEdits = async (e) => {
     e.preventDefault();
     if (!routeForm.route_name || !routeForm.price_usd) {
@@ -920,8 +916,42 @@ export default function Admin() {
                     </select>
                     <input type="number" name="price" value={newTour.price} onChange={handleTourChange} placeholder="Price (USD)" required className="p-3 border rounded-lg w-full" />
                     <input type="text" name="duration" value={newTour.duration} onChange={handleTourChange} placeholder="Duration (e.g., 3 Days)" className="p-3 border rounded-lg w-full" />
-                    <input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files[0])} className="p-3 border rounded-lg w-full bg-white" />
+                    
+                    {/* FIXED & ORGANIZED IMAGE UPLOAD BLOCK */}
+                    <div className="p-3 border rounded-lg bg-white">
+                      <label className="block text-xs font-bold text-gray-500 mb-2">Tour Image</label>
+                      <div className="mb-3">
+                        {imageFile ? (
+                          <div>
+                            <img
+                              src={URL.createObjectURL(imageFile)}
+                              alt="New preview"
+                              className="h-28 w-auto rounded-lg object-cover border"
+                            />
+                            <p className="text-xs text-safari-green mt-1">✅ New image selected (will replace current)</p>
+                          </div>
+                        ) : newTour.image_url ? (
+                          <div>
+                            <img
+                              src={newTour.image_url}
+                              alt="Current"
+                              className="h-28 w-auto rounded-lg object-cover border"
+                            />
+                            <p className="text-xs text-gray-500 mt-1">📸 Current image (leave file empty to keep it)</p>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-gray-400 italic">No image yet</p>
+                        )}
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setImageFile(e.target.files[0] || null)}
+                        className="w-full text-sm"
+                      />
+                    </div>
                   </div>
+                  
                   <textarea name="description" value={newTour.description} onChange={handleTourChange} placeholder="Short Description" rows="2" className="p-3 border rounded-lg w-full"></textarea>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div>
@@ -1169,7 +1199,7 @@ export default function Admin() {
         </div>
       )}
 
-      {/* NEW: Edit Route Modal */}
+      {/* Edit Route Modal */}
       {editingRoute && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
