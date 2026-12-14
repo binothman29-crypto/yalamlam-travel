@@ -51,7 +51,7 @@ export default function Admin() {
 
   const [newTour, setNewTour] = useState(EMPTY_TOUR);
   const [editingTour, setEditingTour] = useState(null);
-  const [imageFile, setImageFile] = useState(null);
+  const [galleryFiles, setGalleryFiles] = useState([]);
 
   const [newStaffEmail, setNewStaffEmail] = useState('');
   const [newStaffName, setNewStaffName] = useState('');
@@ -472,10 +472,25 @@ export default function Admin() {
         finalImageUrl = data.publicUrl;
       }
 
-      const includedArray = newTour.included.split(',').map(item => item.trim()).filter(item => item !== '');
+                   const includedArray = newTour.included.split(',').map(item => item.trim()).filter(item => item !== '');
       const excludedArray = newTour.excluded.split(',').map(item => item.trim()).filter(item => item !== '');
-      const galleryArray = newTour.gallery.split(',').map(item => item.trim()).filter(item => item !== '');
       const itineraryArray = newTour.itinerary.split('\n').map(item => item.trim()).filter(item => item !== '');
+
+      // Upload Gallery Images to Supabase Storage
+      const galleryUrls = [];
+      if (galleryFiles.length > 0) {
+        for (const file of galleryFiles) {
+          if (file.type.startsWith('image/') && file.size <= MAX_IMAGE_BYTES) {
+            const fileExt = (file.name.split('.').pop() || 'jpg').toLowerCase();
+            const fileName = `gallery-${Date.now()}-${crypto.randomUUID()}.${fileExt}`;
+            const { error: uploadError } = await supabase.storage.from('tour-images').upload(fileName, file);
+            if (!uploadError) {
+              const { data } = supabase.storage.from('tour-images').getPublicUrl(fileName);
+              galleryUrls.push(data.publicUrl);
+            }
+          }
+        }
+      }
 
       const price = Number(newTour.price);
       if (!Number.isFinite(price) || price < 0) throw new Error('Please enter a valid price.');
@@ -490,7 +505,7 @@ export default function Admin() {
         description: newTour.description,
         included: includedArray,
         excluded: excludedArray,
-        gallery: galleryArray,
+        gallery: galleryUrls,
         itinerary: itineraryArray,
         halal_percentage: Number(newTour.halal_percentage) || 0
       };
@@ -963,9 +978,35 @@ export default function Admin() {
                       <textarea name="excluded" value={newTour.excluded} onChange={handleTourChange} placeholder="e.g. Flights, Tips, Personal Expenses" rows="2" className="p-3 border rounded-lg w-full"></textarea>
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-gray-500 mb-1">Image Gallery URLs (comma separated)</label>
-                    <input type="text" name="gallery" value={newTour.gallery} onChange={handleTourChange} placeholder="https://..., https://..." className="p-3 border rounded-lg w-full" />
+                  <div className="p-3 border rounded-lg bg-white">
+                    <label className="block text-xs font-bold text-gray-500 mb-2">Image Gallery (Upload Multiple Photos)</label>
+                    
+                    {/* Show existing gallery images when editing */}
+                    {newTour.gallery && typeof newTour.gallery === 'string' && newTour.gallery.includes('http') && (
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        {newTour.gallery.split(',').map((url, idx) => (
+                          <img key={idx} src={url.trim()} alt="Existing" className="h-20 w-20 object-cover rounded border" />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Show newly selected files */}
+                    {galleryFiles.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        {galleryFiles.map((file, idx) => (
+                          <img key={idx} src={URL.createObjectURL(file)} alt="New" className="h-20 w-20 object-cover rounded border" />
+                        ))}
+                        <p className="text-xs text-safari-green w-full mt-1">✅ {galleryFiles.length} new photo(s) selected</p>
+                      </div>
+                    )}
+
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={(e) => setGalleryFiles(Array.from(e.target.files))}
+                      className="w-full text-sm"
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-500 mb-1">Day-by-Day Itinerary (one day per line)</label>
