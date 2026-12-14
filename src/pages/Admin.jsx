@@ -51,6 +51,7 @@ export default function Admin() {
 
   const [newTour, setNewTour] = useState(EMPTY_TOUR);
   const [editingTour, setEditingTour] = useState(null);
+  const [imageFile, setImageFile] = useState(null);
   const [galleryFiles, setGalleryFiles] = useState([]);
 
   const [newStaffEmail, setNewStaffEmail] = useState('');
@@ -472,7 +473,7 @@ export default function Admin() {
         finalImageUrl = data.publicUrl;
       }
 
-                   const includedArray = newTour.included.split(',').map(item => item.trim()).filter(item => item !== '');
+      const includedArray = newTour.included.split(',').map(item => item.trim()).filter(item => item !== '');
       const excludedArray = newTour.excluded.split(',').map(item => item.trim()).filter(item => item !== '');
       const itineraryArray = newTour.itinerary.split('\n').map(item => item.trim()).filter(item => item !== '');
 
