@@ -59,6 +59,7 @@ export default function Admin() {
   const [newStaffRole, setNewStaffRole] = useState('manager');
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [viewingMessage, setViewingMessage] = useState(null);
 
   const navigate = useNavigate();
 
@@ -819,24 +820,85 @@ export default function Admin() {
               </div>
             )}
 
-            {activeTab === 'contacts' && (
+                  {activeTab === 'contacts' && (
               <div className="overflow-x-auto">
                 <h2 className="text-xl font-bold text-safari-green mb-4">Contact Messages</h2>
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-gray-50 text-gray-600 text-sm uppercase"><tr><th className="p-4">Date</th><th className="p-4">Name</th><th className="p-4">Contact</th><th className="p-4">Message</th><th className="p-4">Reply</th></tr></thead>
+                  <thead className="bg-gray-50 text-gray-600 text-sm uppercase">
+                    <tr>
+                      <th className="p-4">Date</th>
+                      <th className="p-4">Name</th>
+                      <th className="p-4">Contact</th>
+                      <th className="p-4">Message</th>
+                      <th className="p-4">Reply</th>
+                    </tr>
+                  </thead>
                   <tbody className="divide-y divide-gray-100 text-sm">
-                    {contacts.map(contact => (
-                      <tr key={contact.id} className="hover:bg-gray-50">
-                        <td className="p-4 text-gray-500">{new Date(contact.created_at).toLocaleDateString()}</td>
-                        <td className="p-4 font-bold">{contact.name}</td>
-                        <td className="p-4 text-gray-600">{contact.email}<br/>{contact.phone}</td>
-                        <td className="p-4 text-gray-700 max-w-xs truncate">{contact.message}</td>
-                        <td className="p-4 flex flex-col gap-1">
-                          <a href={`mailto:${contact.email}?subject=${encodeURIComponent('Re: Your message to Yalamlam')}`} className="text-blue-600 hover:underline text-xs">Email Reply</a>
-                          {contact.phone && <a href={`https://wa.me/${contact.phone.replace(/\D/g,'')}?text=${encodeURIComponent(`Assalamu Alaikum ${contact.name}, thank you for contacting Yalamlam...`)}`} target="_blank" rel="noreferrer" className="text-green-600 hover:underline text-xs">WhatsApp Reply</a>}
-                        </td>
-                      </tr>
-                    ))}
+                    {contacts.map(contact => {
+                      // Build the email reply body with a professional template
+                      const emailBody = `Assalamu Alaikum ${contact.name},
+
+Thank you for reaching out to Yalamlam Travel & Tours. We have received your message and appreciate your interest in our services.
+
+Your message:
+"${contact.message}"
+
+Our team will review your inquiry and get back to you shortly. If you need immediate assistance, please feel free to WhatsApp us at +255 773 348 401.
+
+Warm regards,
+Is-haka Ali
+Director of Operations & Partnerships
+Yalamlam Travel & Tours
+www.yalamlamtravel.com`;
+
+                      // Build the WhatsApp reply
+                      const waBody = `Assalamu Alaikum ${contact.name}, thank you for contacting Yalamlam Travel & Tours! We received your message and will get back to you shortly. If you need immediate assistance, please let us know how we can help.`;
+
+                      return (
+                        <tr key={contact.id} className="hover:bg-gray-50">
+                          <td className="p-4 text-gray-500 whitespace-nowrap">{new Date(contact.created_at).toLocaleDateString()}</td>
+                          <td className="p-4 font-bold text-gray-800">{contact.name}</td>
+                          <td className="p-4 text-gray-600">
+                            <div>{contact.email}</div>
+                            {contact.phone && <div className="text-xs text-gray-500">{contact.phone}</div>}
+                          </td>
+                          <td className="p-4">
+                            {/* Show preview with "View Full" button for long messages */}
+                            {contact.message && contact.message.length > 80 ? (
+                              <div>
+                                <p className="text-gray-700 text-sm line-clamp-2">{contact.message}</p>
+                                <button
+                                  onClick={() => setViewingMessage(contact)}
+                                  className="text-safari-green text-xs font-bold hover:underline mt-1"
+                                >
+                                  View Full Message →
+                                </button>
+                              </div>
+                            ) : (
+                              <p className="text-gray-700 text-sm">{contact.message || '—'}</p>
+                            )}
+                          </td>
+                          <td className="p-4 flex flex-col gap-1">
+                            <a
+                              href={`mailto:${contact.email}?subject=${encodeURIComponent(`Re: Your inquiry to Yalamlam Travel & Tours`)}&body=${encodeURIComponent(emailBody)}`}
+                              className="text-blue-600 hover:underline text-xs font-bold"
+                            >
+                              ✉️ Email Reply
+                            </a>
+                            {contact.phone && (
+                              <a
+                                href={`https://wa.me/${contact.phone.replace(/\D/g, '')}?text=${encodeURIComponent(waBody)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-green-600 hover:underline text-xs font-bold"
+                              >
+                💬 WhatsApp Reply
+                              </a>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
                 {contacts.length === 0 && <p className="p-8 text-center text-gray-500">No messages yet.</p>}
@@ -1296,6 +1358,58 @@ export default function Admin() {
               </div>
               <button type="submit" className="w-full bg-safari-green text-white py-2 rounded-lg font-bold hover:bg-safari-teal">Save Changes</button>
             </form>
+          </div>
+        </div>
+      )}
+
+            {/* View Full Message Modal */}
+      {viewingMessage && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h2 className="text-xl font-bold text-safari-green">Message from {viewingMessage.name}</h2>
+                <p className="text-sm text-gray-500 mt-1">{new Date(viewingMessage.created_at).toLocaleString()}</p>
+              </div>
+              <button onClick={() => setViewingMessage(null)} className="text-gray-500 hover:text-red-500 text-2xl">&times;</button>
+            </div>
+
+            <div className="space-y-3 mb-6">
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-xs font-bold text-gray-500 mb-1">EMAIL</p>
+                <p className="text-sm text-gray-800">{viewingMessage.email}</p>
+              </div>
+              {viewingMessage.phone && (
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <p className="text-xs font-bold text-gray-500 mb-1">PHONE</p>
+                  <p className="text-sm text-gray-800">{viewingMessage.phone}</p>
+                </div>
+              )}
+              <div className="bg-safari-sand/30 p-4 rounded-lg border border-safari-gold/20">
+                <p className="text-xs font-bold text-gray-500 mb-2">FULL MESSAGE</p>
+                <p className="text-gray-800 whitespace-pre-wrap leading-relaxed">{viewingMessage.message}</p>
+              </div>
+            </div>
+
+            <div className="flex gap-3 border-t pt-4">
+              <a
+                href={`mailto:${viewingMessage.email}?subject=${encodeURIComponent(`Re: Your inquiry to Yalamlam Travel & Tours`)}&body=${encodeURIComponent(`Assalamu Alaikum ${viewingMessage.name},\n\nThank you for reaching out to Yalamlam Travel & Tours.\n\nYour message:\n"${viewingMessage.message}"\n\nOur team will review your inquiry and get back to you shortly.\n\nWarm regards,\nIs-haka Ali\nDirector of Operations & Partnerships\nYalamlam Travel & Tours\nwww.yalamlamtravel.com`)}`}
+                className="flex-1 bg-blue-600 text-white text-center py-2 rounded-lg font-bold hover:bg-blue-700 transition text-sm"
+              >
+                ✉️ Reply via Email
+              </a>
+              {viewingMessage.phone && (
+                <a
+                  href={`https://wa.me/${viewingMessage.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Assalamu Alaikum ${viewingMessage.name}, thank you for contacting Yalamlam Travel & Tours! We received your message and will get back to you shortly.`)}`
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 bg-green-600 text-white text-center py-2 rounded-lg font-bold hover:bg-green-700 transition text-sm"
+                >
+                  💬 Reply via WhatsApp
+                </a>
+              )}
+            </div>
           </div>
         </div>
       )}
