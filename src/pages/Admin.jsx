@@ -618,22 +618,39 @@ export default function Admin() {
 
         <nav className="flex-1 overflow-y-auto py-4">
           <div className="px-4 mb-2 text-xs font-bold text-white/50 uppercase tracking-wider">Main</div>
+          
+          {/* BOOKINGS: Shows only PENDING bookings */}
           <button onClick={() => handleTabChange('bookings')} className={`w-full text-left px-6 py-3 flex items-center gap-3 transition ${activeTab === 'bookings' ? 'bg-white/20 text-white border-r-4 border-safari-gold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}>
-            <span>📅</span> Bookings <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">{bookings.filter(b => b.status === 'pending').length}</span>
+            <span>📅</span> Bookings 
+            <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">
+              {bookings.filter(b => b.status === 'pending').length}
+            </span>
           </button>
+          
+          {/* MESSAGES: Shows only UNREAD messages */}
           <button onClick={() => handleTabChange('contacts')} className={`w-full text-left px-6 py-3 flex items-center gap-3 transition ${activeTab === 'contacts' ? 'bg-white/20 text-white border-r-4 border-safari-gold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}>
-            <span>💬</span> Messages <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">{contacts.filter(c => !c.is_read).length}</span>
+            <span>💬</span> Messages 
+            <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">
+              {contacts.filter(c => !c.is_read).length}
+            </span>
           </button>
 
           {(userRole === 'admin' || userRole === 'manager') && (
             <>
               <div className="px-4 mt-6 mb-2 text-xs font-bold text-white/50 uppercase tracking-wider">Content & Data</div>
+              
               <button onClick={() => handleTabChange('analytics')} className={`w-full text-left px-6 py-3 flex items-center gap-3 transition ${activeTab === 'analytics' ? 'bg-white/20 text-white border-r-4 border-safari-gold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}>
                 <span>📊</span> Analytics
               </button>
+              
+              {/* REVIEWS: Shows only PENDING (unapproved) reviews */}
               <button onClick={() => handleTabChange('reviews')} className={`w-full text-left px-6 py-3 flex items-center gap-3 transition ${activeTab === 'reviews' ? 'bg-white/20 text-white border-r-4 border-safari-gold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}>
-                <span>⭐</span> Reviews <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">{reviews.filter(r => !r.is_approved).length}</span>
+                <span>⭐</span> Reviews 
+                <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">
+                  {reviews.filter(r => !r.is_approved).length}
+                </span>
               </button>
+              
               <button onClick={() => handleTabChange('tours')} className={`w-full text-left px-6 py-3 flex items-center gap-3 transition ${activeTab === 'tours' ? 'bg-white/20 text-white border-r-4 border-safari-gold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}>
                 <span>🏝️</span> Tours
               </button>
