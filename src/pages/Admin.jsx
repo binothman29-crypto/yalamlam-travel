@@ -113,6 +113,15 @@ export default function Admin() {
     checkUser();
   }, [navigate]);
 
+    const markContactRead = async (id, current) => {
+    const { error } = await supabase.from('contacts').update({ is_read: !current }).eq('id', id);
+    if (error) {
+      alert("Could not update message status: " + error.message);
+      return;
+    }
+    fetchData();
+  };
+
   const fetchData = async () => {
     const [toursRes, bookingsRes, notesRes, contactsRes, reviewsRes, logsRes, transfersRes] = await Promise.all([
       supabase.from('tours').select('*').order('created_at', { ascending: false }),
@@ -610,10 +619,10 @@ export default function Admin() {
         <nav className="flex-1 overflow-y-auto py-4">
           <div className="px-4 mb-2 text-xs font-bold text-white/50 uppercase tracking-wider">Main</div>
           <button onClick={() => handleTabChange('bookings')} className={`w-full text-left px-6 py-3 flex items-center gap-3 transition ${activeTab === 'bookings' ? 'bg-white/20 text-white border-r-4 border-safari-gold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}>
-            <span>📅</span> Bookings <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">{bookings.length}</span>
+            <span>📅</span> Bookings <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">{bookings.filter(b => b.status === 'pending').length}</span>
           </button>
           <button onClick={() => handleTabChange('contacts')} className={`w-full text-left px-6 py-3 flex items-center gap-3 transition ${activeTab === 'contacts' ? 'bg-white/20 text-white border-r-4 border-safari-gold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}>
-            <span>💬</span> Messages <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">{contacts.length}</span>
+            <span>💬</span> Messages <span className="ml-auto bg-white/20 text-xs px-2 py-0.5 rounded-full">{contacts.filter(c => !c.is_read).length}</span>
           </button>
 
           {(userRole === 'admin' || userRole === 'manager') && (
@@ -834,8 +843,7 @@ export default function Admin() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 text-sm">
-                    {contacts.map(contact => {
-                      // Build the email reply body with a professional template
+                      {contacts.map(contact => {
                       const emailBody = `Assalamu Alaikum ${contact.name},
 
 Thank you for reaching out to Yalamlam Travel & Tours. We have received your message and appreciate your interest in our services.
@@ -843,32 +851,35 @@ Thank you for reaching out to Yalamlam Travel & Tours. We have received your mes
 Your message:
 "${contact.message}"
 
-Our team will review your inquiry and get back to you shortly. If you need immediate assistance, please feel free to WhatsApp us at +255 773 348 401.
-
+Our team will review your inquiry and get back to you shortly. If you need immediate assistance, please feel free to WhatsApp us at +255 773 348 401
 Warm regards,
-Is-haka Ali
-Director of Operations & Partnerships
 Yalamlam Travel & Tours
-www.yalamlamtravel.com`;
+www.yalamlamtravel.com
+info@yalamlamtravel.com
++255 773 348 401
++255 778 265 758
++255 620 643 956
+Zanzibar, Tanzania`;
 
-                      // Build the WhatsApp reply
                       const waBody = `Assalamu Alaikum ${contact.name}, thank you for contacting Yalamlam Travel & Tours! We received your message and will get back to you shortly. If you need immediate assistance, please let us know how we can help.`;
 
                       return (
-                        <tr key={contact.id} className="hover:bg-gray-50">
+                        <tr key={contact.id} className={`${contact.is_read ? '' : 'bg-yellow-50/60'} hover:bg-gray-50`}>
                           <td className="p-4 text-gray-500 whitespace-nowrap">{new Date(contact.created_at).toLocaleDateString()}</td>
-                          <td className="p-4 font-bold text-gray-800">{contact.name}</td>
+                          <td className="p-4 font-bold text-gray-800">
+                            {contact.name}
+                            {!contact.is_read && <span className="ml-2 text-[10px] bg-safari-gold text-white px-2 py-0.5 rounded-full font-bold">NEW</span>}
+                          </td>
                           <td className="p-4 text-gray-600">
                             <div>{contact.email}</div>
                             {contact.phone && <div className="text-xs text-gray-500">{contact.phone}</div>}
                           </td>
                           <td className="p-4">
-                            {/* Show preview with "View Full" button for long messages */}
                             {contact.message && contact.message.length > 80 ? (
                               <div>
                                 <p className="text-gray-700 text-sm line-clamp-2">{contact.message}</p>
                                 <button
-                                  onClick={() => setViewingMessage(contact)}
+                                  onClick={() => { if (!contact.is_read) markContactRead(contact.id, false); setViewingMessage(contact); }}
                                   className="text-safari-green text-xs font-bold hover:underline mt-1"
                                 >
                                   View Full Message →
@@ -879,8 +890,14 @@ www.yalamlamtravel.com`;
                             )}
                           </td>
                           <td className="p-4 flex flex-col gap-1">
+                            <button
+                              onClick={() => markContactRead(contact.id, contact.is_read)}
+                              className={`text-xs font-bold ${contact.is_read ? 'text-gray-400' : 'text-safari-green hover:underline'}`}
+                            >
+                              {contact.is_read ? '✓ Read' : 'Mark as Read'}
+                            </button>
                             <a
-                              href={`mailto:${contact.email}?subject=${encodeURIComponent(`Re: Your inquiry to Yalamlam Travel & Tours`)}&body=${encodeURIComponent(emailBody)}`}
+                              href={`mailto:${contact.email}?subject=${encodeURIComponent('Re: Your inquiry to Yalamlam Travel & Tours')}&body=${encodeURIComponent(emailBody)}`}
                               className="text-blue-600 hover:underline text-xs font-bold"
                             >
                               ✉️ Email Reply
@@ -892,7 +909,7 @@ www.yalamlamtravel.com`;
                                 rel="noreferrer"
                                 className="text-green-600 hover:underline text-xs font-bold"
                               >
-                💬 WhatsApp Reply
+                                💬 WhatsApp Reply
                               </a>
                             )}
                           </td>
